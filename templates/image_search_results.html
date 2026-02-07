@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Search Results - DROID Dataset</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🖼️</span>
+                    DROID Image Search
+                </h1>
+            </div>
+            <nav class="nav">
+                <a href="{{ url_for('index') }}" class="nav-link">Search</a>
+                <a href="{{ url_for('download_page') }}" class="nav-link">Download</a>
+                <a href="{{ url_for('exports_page') }}" class="nav-link">Exports</a>
+            </nav>
+        </header>
+
+        <section class="section">
+            <div class="results-header">
+                <h3>
+                    {% if error %}
+                    Error
+                    {% elif mode == 'image' %}
+                    Image-to-image results ({{ num_results }} found)
+                    {% else %}
+                    Results for "{{ query }}" ({{ num_results }} found)
+                    {% endif %}
+                </h3>
+                <a href="{{ url_for('index') }}" class="btn btn-small">← Back</a>
+            </div>
+
+            {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+            {% elif results %}
+            <div class="image-results-grid">
+                {% for result in results %}
+                <div class="result-card">
+                    <img class="image-result-thumb" src="{{ url_for('media_file', relative_path=result.relative_path) }}"
+                        alt="{{ result.filename }}">
+                    <div class="result-meta">
+                        <span class="meta-tag">{{ result.filename }}</span>
+                        <span class="meta-tag">{{ "%.2f"|format(result.similarity_score) }} similarity</span>
+                    </div>
+                    <div class="result-path">{{ result.relative_path }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="info-message">No image results found.</p>
+            {% endif %}
+        </section>
+    </div>
+</body>
+
+</html>

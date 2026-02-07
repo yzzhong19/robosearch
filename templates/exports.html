@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Exports - DROID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🤖</span>
+                    DROID Dataset Search
+                </h1>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="nav">
+                <a href="{{ url_for('index') }}" class="nav-link">Search</a>
+                <a href="{{ url_for('download_page') }}" class="nav-link">Download</a>
+                <a href="{{ url_for('exports_page') }}" class="nav-link active">Exports</a>
+            </nav>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Exports Section -->
+        <section class="section">
+            <div class="section-header">
+                <h2>📦 My Dataset Exports</h2>
+                <a href="{{ url_for('index') }}" class="btn btn-primary">+ New Export</a>
+            </div>
+
+            <div class="panel">
+                {% if exports %}
+                <p class="info-message">You have {{ exports|length }} custom dataset export(s)</p>
+
+                <div class="exports-list">
+                    {% for export in exports %}
+                    <div class="export-card">
+                        <div class="export-info">
+                            <h4>📁 {{ export.name }}</h4>
+                            <p><strong>Episodes:</strong> {{ export.num_episodes }}</p>
+                            <p><strong>Created:</strong> {{ export.created_at }}</p>
+                            <p><strong>Path:</strong> <code>{{ export.path }}</code></p>
+                        </div>
+
+                        <div class="export-actions">
+                            <form method="POST" action="{{ url_for('delete_export_route', export_name=export.name) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this export?');">
+                                <button type="submit" class="btn-delete">🗑 Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p class="empty-icon">📦</p>
+                    <h3>No exports yet</h3>
+                    <p>Search for episodes and create your first custom dataset export</p>
+                    <a href="{{ url_for('index') }}" class="btn btn-primary" style="margin-top: 1rem;">
+                        Start Searching
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- How to Use Exports -->
+        <section class="section">
+            <div class="section-header">
+                <h2>💡 How to Use Exports</h2>
+            </div>
+
+            <div class="panel">
+                <h3>What's in an export?</h3>
+                <p>Each export contains:</p>
+                <ul>
+                    <li><strong>manifest.json</strong> - Complete metadata for all episodes</li>
+                    <li><strong>episode_list.txt</strong> - List of episode IDs (one per line)</li>
+                    <li><strong>README.md</strong> - Human-readable summary</li>
+                </ul>
+
+                <h3 style="margin-top: 1.5rem;">Using your exports for training</h3>
+                <p>You can use the episode IDs to filter the original DROID dataset:</p>
+                <pre
+                    style="background: var(--bg-card); padding: 1rem; border-radius: 8px; margin-top: 0.5rem; overflow-x: auto;">
+import json
+
+# Load your export manifest
+with open('data/exports/my_export/manifest.json') as f:
+    manifest = json.load(f)
+
+episode_ids = manifest['episode_ids']
+# Use episode_ids to filter your training data
+                </pre>
+            </div>
+        </section>
+    </div>
+</body>
+
+</html>

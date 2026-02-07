@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download Dataset - DROID</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🤖</span>
+                    DROID Dataset Search
+                </h1>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="nav">
+                <a href="{{ url_for('index') }}" class="nav-link">Search</a>
+                <a href="{{ url_for('download_page') }}" class="nav-link active">Download</a>
+                <a href="{{ url_for('exports_page') }}" class="nav-link">Exports</a>
+            </nav>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Download Section -->
+        <section class="section">
+            <div class="section-header">
+                <h2>📥 Dataset Download</h2>
+            </div>
+
+            <div class="panel">
+                <!-- Status -->
+                <div class="status-panel">
+                    <h3>Current Status</h3>
+                    <p>
+                        <strong>Status:</strong>
+                        <span class="status-{{ download_status.status }}">
+                            {{ download_status.status.replace('_', ' ').title() }}
+                        </span>
+                    </p>
+
+                    {% if dataset_available %}
+                    <p class="success-message">✓ Dataset is available and ready to use</p>
+                    {% else %}
+                    <p class="info-message">Dataset not yet downloaded</p>
+                    {% endif %}
+
+                    {% if download_status.mode %}
+                    <p><strong>Mode:</strong> {{ download_status.mode }}</p>
+                    {% endif %}
+
+                    {% if download_status.dataset_path %}
+                    <p><strong>Path:</strong> <code>{{ download_status.dataset_path }}</code></p>
+                    {% endif %}
+
+                    {% if download_status.error %}
+                    <div class="alert alert-error">
+                        <strong>Error:</strong><br>
+                        <pre>{{ download_status.error }}</pre>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Download Options -->
+                {% if download_status.status not in ['downloading'] %}
+                <div class="download-options">
+                    <h3>Download Options</h3>
+
+                    <div class="option-card">
+                        <h4>🧪 Sample Dataset</h4>
+                        <p>100 episodes (~2GB) - Perfect for testing and development</p>
+                        <ul>
+                            <li>Quick download</li>
+                            <li>Test search functionality</li>
+                            <li>Validate your workflow</li>
+                        </ul>
+                        <form method="POST" action="{{ url_for('download_start') }}">
+                            <input type="hidden" name="mode" value="sample">
+                            <button type="submit" class="btn btn-primary">Download Sample (2GB)</button>
+                        </form>
+                    </div>
+
+                    <div class="option-card">
+                        <h4>💾 Full Dataset</h4>
+                        <p>76,000 episodes (~1.7TB) - Complete DROID dataset</p>
+                        <ul>
+                            <li>Full dataset access</li>
+                            <li>31,000+ unique tasks</li>
+                            <li>Complete training data</li>
+                        </ul>
+                        <form method="POST" action="{{ url_for('download_start') }}">
+                            <input type="hidden" name="mode" value="full">
+                            <button type="submit" class="btn btn-secondary">Download Full (1.7TB)</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="info-panel">
+                    <h4>📋 Requirements</h4>
+                    <ul>
+                        <li><strong>gsutil</strong> must be installed (Google Cloud SDK)</li>
+                        <li>Sufficient disk space</li>
+                        <li>Stable internet connection</li>
+                    </ul>
+
+                    <p style="margin-top: 1rem;">
+                        <strong>Install gsutil:</strong><br>
+                        <code>pip install gsutil</code>
+                    </p>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <p><strong>Download in progress...</strong></p>
+                    <p>The dataset is being downloaded in the background. This may take several minutes to hours
+                        depending on the size and your connection.</p>
+                    <p>You can close this page and check back later.</p>
+
+                    <form method="GET" action="{{ url_for('download_page') }}" style="margin-top: 1rem;">
+                        <button type="submit" class="btn btn-small">↻ Refresh Status</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</body>
+
+</html>

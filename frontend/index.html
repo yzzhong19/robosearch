@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DROID Dataset Search Engine</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🤖</span>
+                    DROID Dataset Search
+                </h1>
+                <p class="subtitle">Semantic search over 76,000 robot manipulation episodes</p>
+            </div>
+            <div class="stats-bar" id="statsBar">
+                <div class="stat-item">
+                    <span class="stat-label">Dataset Status:</span>
+                    <span class="stat-value" id="datasetStatus">Checking...</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Indexed Episodes:</span>
+                    <span class="stat-value" id="indexedCount">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Exports:</span>
+                    <span class="stat-value" id="exportCount">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dataset Download Section -->
+        <section class="section" id="downloadSection">
+            <div class="section-header">
+                <h2>📥 Dataset Download</h2>
+                <button class="btn-refresh" onclick="checkStatus()">↻ Refresh</button>
+            </div>
+            
+            <div class="download-panel">
+                <div class="download-info">
+                    <p>Download the DROID dataset to start searching. Choose between:</p>
+                    <ul>
+                        <li><strong>Sample</strong> - 100 episodes (~2GB) for testing</li>
+                        <li><strong>Full</strong> - Complete dataset with 76K episodes (~1.7TB)</li>
+                    </ul>
+                </div>
+                
+                <div class="download-controls">
+                    <button class="btn btn-primary" onclick="startDownload('sample')" id="btnSample">
+                        Download Sample (2GB)
+                    </button>
+                    <button class="btn btn-secondary" onclick="startDownload('full')" id="btnFull">
+                        Download Full Dataset (1.7TB)
+                    </button>
+                </div>
+                
+                <div class="download-status" id="downloadStatus"></div>
+            </div>
+        </section>
+
+        <!-- Index Building Section -->
+        <section class="section" id="indexSection">
+            <div class="section-header">
+                <h2>🔍 Search Index</h2>
+            </div>
+            
+            <div class="index-panel">
+                <div class="index-info">
+                    <p>Build the search index to enable semantic search over episode descriptions.</p>
+                </div>
+                
+                <div class="index-controls">
+                    <button class="btn btn-primary" onclick="buildIndex()" id="btnBuildIndex">
+                        Build Search Index
+                    </button>
+                    <button class="btn btn-secondary" onclick="buildIndex(true)" id="btnRebuildIndex">
+                        Rebuild Index
+                    </button>
+                </div>
+                
+                <div class="index-status" id="indexStatus"></div>
+            </div>
+        </section>
+
+        <!-- Search Section -->
+        <section class="section search-section">
+            <div class="section-header">
+                <h2>🔎 Search Episodes</h2>
+            </div>
+            
+            <div class="search-panel">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Search by description... (e.g., 'pick up cup', 'open drawer', 'move to table')"
+                        onkeyup="handleSearchInput(event)"
+                    >
+                    <button class="btn-search" onclick="performSearch()">Search</button>
+                </div>
+                
+                <div class="search-options">
+                    <label>
+                        Results: 
+                        <select id="searchLimit" onchange="performSearch()">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </label>
+                    <button class="btn-small" onclick="loadRandomEpisodes()">
+                        🎲 Random Episodes
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="results-container" id="resultsContainer">
+                <div class="results-header">
+                    <h3 id="resultsTitle">Search results will appear here</h3>
+                    <button class="btn btn-primary" id="exportBtn" onclick="showExportDialog()" style="display: none;">
+                        Export Selected (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
+                
+                <div class="results-grid" id="resultsGrid">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Export Dialog -->
+        <div class="modal" id="exportModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>📦 Create Dataset Export</h3>
+                    <button class="modal-close" onclick="closeExportDialog()">×</button>
+                </div>
+                <div class="modal-body">
+                    <p>Create a custom dataset with <span id="exportEpisodeCount">0</span> selected episodes.</p>
+                    
+                    <label for="exportName">Export Name (optional):</label>
+                    <input 
+                        type="text" 
+                        id="exportName" 
+                        placeholder="my_custom_dataset"
+                    >
+                    
+                    <div class="export-preview" id="exportPreview">
+                        <!-- Preview will be populated here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeExportDialog()">Cancel</button>
+                    <button class="btn btn-primary" onclick="createExport()">Create Export</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exports List Section -->
+        <section class="section" id="exportsSection">
+            <div class="section-header">
+                <h2>📦 My Exports</h2>
+                <button class="btn-refresh" onclick="loadExports()">↻ Refresh</button>
+            </div>
+            
+            <div class="exports-list" id="exportsList">
+                <!-- Exports will be populated here -->
+            </div>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - DROID Dataset</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🤖</span>
+                    DROID Dataset Search
+                </h1>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="nav">
+                <a href="{{ url_for('index') }}" class="nav-link">Search</a>
+                <a href="{{ url_for('download_page') }}" class="nav-link">Download</a>
+                <a href="{{ url_for('exports_page') }}" class="nav-link">Exports</a>
+            </nav>
+        </header>
+
+        <!-- Search Box -->
+        <section class="section">
+            <form method="GET" action="{{ url_for('search') }}" class="search-form">
+                <div class="search-box">
+                    <input type="text" name="q" value="{{ query if query != 'Random Episodes' else '' }}"
+                        placeholder="Search by description...">
+                    <button type="submit" class="btn-search">Search</button>
+                </div>
+
+                <div class="search-options">
+                    <label>
+                        Results:
+                        <select name="limit">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </label>
+                    <a href="{{ url_for('index') }}" class="btn btn-small">← Back</a>
+                </div>
+            </form>
+        </section>
+
+        <!-- Results -->
+        <section class="section">
+            <div class="results-header">
+                <h3>
+                    {% if error %}
+                    Error
+                    {% elif query %}
+                    Results for "{{ query }}" ({{ num_results }} found)
+                    {% else %}
+                    No search query
+                    {% endif %}
+                </h3>
+
+                {% if results %}
+                <form method="POST" action="{{ url_for('create_export') }}" id="exportForm">
+                    <input type="hidden" name="episode_ids" id="episodeIdsInput" value="">
+                    <button type="button" class="btn btn-primary" onclick="selectAllEpisodes()">
+                        Select All
+                    </button>
+                    <button type="submit" class="btn btn-primary" style="margin-left: 0.5rem;">
+                        Export Selected Episodes
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+            {% elif results %}
+            <div class="results-grid">
+                {% for result in results %}
+                <div class="result-card" data-episode-id="{{ result.episode_id }}">
+                    <div class="result-header">
+                        <span class="result-id">Episode {{ result.episode_id }}</span>
+                        {% if result.similarity_score %}
+                        <span class="result-score">{{ "%.1f"|format(result.similarity_score * 100) }}% match</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="result-instruction">
+                        {{ result.language_instruction }}
+                    </div>
+
+                    {% if result.language_instruction_2 %}
+                    <div class="result-instruction-alt">
+                        Alt: {{ result.language_instruction_2 }}
+                    </div>
+                    {% endif %}
+
+                    <div class="result-meta">
+                        <span class="meta-tag">{{ result.num_steps }} steps</span>
+                        <span class="meta-tag">{{ result.dataset_source }}</span>
+                        {% if result.rank %}
+                        <span class="meta-tag">Rank #{{ result.rank }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" class="episode-checkbox" value="{{ result.episode_id }}">
+                            <span>Select for export</span>
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif query %}
+            <p class="info-message">No results found for "{{ query }}". Try a different search term.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <script>
+        // Minimal JavaScript for checkbox handling
+        function selectAllEpisodes() {
+            const checkboxes = document.querySelectorAll('.episode-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+        }
+
+        // Update hidden input when form is submitted
+        document.getElementById('exportForm')?.addEventListener('submit', function (e) {
+            const checkboxes = document.querySelectorAll('.episode-checkbox:checked');
+            const episodeIds = Array.from(checkboxes).map(cb => cb.value).join(',');
+
+            if (!episodeIds) {
+                e.preventDefault();
+                alert('Please select at least one episode to export');
+                return false;
+            }
+
+            document.getElementById('episodeIdsInput').value = episodeIds;
+        });
+    </script>
+</body>
+
+</html>
