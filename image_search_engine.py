@@ -48,6 +48,55 @@ class ImageSearchEngine:
             return value.numpy()
         return value
 
+    @staticmethod
+    def _to_media_relative_path(img_path: Path) -> str:
+        """
+        Return a path relative to DATA_DIR for Flask media serving.
+        """
+        data_root = config.DATA_DIR.resolve()
+        resolved = img_path.resolve()
+        if resolved.is_relative_to(data_root):
+            return str(resolved.relative_to(data_root))
+        return str(img_path)
+
+    @staticmethod
+    def _normalize_relative_path(raw_relative_path: str, raw_path: str = "") -> str:
+        """
+        Normalize metadata path to be relative to DATA_DIR for `/media/<path>`.
+        Handles legacy values like `data/foo.jpg` and absolute paths.
+        """
+        data_root = config.DATA_DIR.resolve()
+        candidate = (raw_relative_path or "").strip()
+        fallback = (raw_path or "").strip()
+
+        # If legacy metadata contains "data/<...>", strip the prefix.
+        if candidate.startswith("data/"):
+            return candidate[len("data/") :]
+
+        # If absolute path under DATA_DIR, convert to data-relative.
+        try:
+            p = Path(candidate).resolve()
+            if p.is_absolute() and p.is_relative_to(data_root):
+                return str(p.relative_to(data_root))
+        except Exception:
+            pass
+
+        # If candidate is already a normal relative path, keep it.
+        if candidate:
+            return candidate
+
+        # Fall back to raw_path if present.
+        try:
+            p = Path(fallback).resolve()
+            if p.is_absolute() and p.is_relative_to(data_root):
+                return str(p.relative_to(data_root))
+        except Exception:
+            pass
+
+        if fallback.startswith("data/"):
+            return fallback[len("data/") :]
+        return fallback
+
     def _discover_rlds_dataset_dirs(self) -> List[Path]:
         return sorted(info.parent for info in config.DATASET_DIR.rglob("dataset_info.json"))
 
@@ -154,10 +203,8 @@ class ImageSearchEngine:
                 images.append(image)
                 metadata.append(
                     {
-                        "path": str(img_path),
-                        "relative_path": str(img_path.relative_to(config.DATA_DIR))
-                        if str(img_path).startswith(str(config.DATA_DIR))
-                        else str(img_path),
+                        "path": str(img_path.resolve()),
+                        "relative_path": self._to_media_relative_path(img_path),
                         "filename": img_path.name,
                     }
                 )
@@ -196,10 +243,23 @@ class ImageSearchEngine:
         try:
             with open(config.IMAGE_METADATA_FILE, "r", encoding="utf-8") as f:
                 self.image_metadata = json.load(f)
+            # Normalize legacy metadata paths in-memory (and persist if changed).
+            changed = False
+            for item in self.image_metadata:
+                normalized = self._normalize_relative_path(
+                    item.get("relative_path", ""),
+                    item.get("path", ""),
+                )
+                if normalized and item.get("relative_path") != normalized:
+                    item["relative_path"] = normalized
+                    changed = True
             self.image_embeddings = np.load(config.IMAGE_EMBEDDINGS_FILE)
             self.faiss_index = faiss.read_index(str(config.IMAGE_FAISS_INDEX_FILE))
             self.load_model()
             self.is_ready = True
+            if changed:
+                with open(config.IMAGE_METADATA_FILE, "w", encoding="utf-8") as f:
+                    json.dump(self.image_metadata, f, indent=2)
             return {"success": True, "num_images": len(self.image_metadata)}
         except Exception as exc:
             return {"success": False, "error": f"Failed to load image index: {exc}"}

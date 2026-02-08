@@ -52,75 +52,17 @@
         {% endif %}
         {% endwith %}
 
-        <!-- Search Section -->
-        <section class="section search-section">
-            <div class="section-header">
-                <h2>🔎 Search Episodes</h2>
-            </div>
-
-            <div class="panel">
-                <form method="GET" action="{{ url_for('search') }}" class="search-form">
-                    <div class="search-box">
-                        <input type="text" name="q"
-                            placeholder="Search by description... (e.g., 'pick up cup', 'open drawer', 'move to table')"
-                            >
-                        <button type="submit" class="btn-search">Search</button>
-                    </div>
-
-                    <div class="search-options">
-                        <label>Action:
-                            <input type="text" name="action" placeholder="pick up">
-                        </label>
-                        <label>Item:
-                            <input type="text" name="item" placeholder="mug">
-                        </label>
-                        <label>Scene:
-                            <input type="text" name="scene" placeholder="kitchen counter">
-                        </label>
-                        <label>
-                            <input type="checkbox" name="strict" value="true" checked>
-                            Strict filter
-                        </label>
-                        <label>
-                            Results:
-                            <select name="limit">
-                                <option value="10">10</option>
-                                <option value="20" selected>20</option>
-                                <option value="50">50</option>
-                                <option value="100">100</option>
-                            </select>
-                        </label>
-                    </div>
-                </form>
-
-                <form method="GET" action="{{ url_for('search') }}" style="margin-top: 1rem;">
-                    <input type="hidden" name="mode" value="random">
-                    <input type="hidden" name="limit" value="20">
-                    <button type="submit" class="btn btn-small">🎲 Show Random Episodes</button>
-                </form>
-            </div>
-        </section>
-
-        <!-- Image Search Section -->
+        <!-- Text Search Section -->
         <section class="section">
             <div class="section-header">
-                <h2>🧭 Image Search</h2>
+                <h2>🔎 Search By Text</h2>
             </div>
             <div class="panel">
                 <form method="GET" action="{{ url_for('search_images_page') }}" class="search-form">
                     <div class="search-box">
                         <input type="text" name="q" placeholder="Text to image (e.g., red mug on table)">
+                        <input type="hidden" name="limit" value="3">
                         <button type="submit" class="btn-search">Search Images</button>
-                    </div>
-                </form>
-
-                <form method="POST" action="{{ url_for('search_images_page') }}" enctype="multipart/form-data"
-                    style="margin-top: 1rem;">
-                    <div class="search-options">
-                        <label>Upload query image:
-                            <input type="file" name="query_image" accept="image/*" required>
-                        </label>
-                        <button type="submit" class="btn btn-small">Search By Image</button>
                     </div>
                 </form>
             </div>

@@ -261,15 +261,16 @@ def api_search():
 @app.route('/search/images', methods=['GET', 'POST'])
 def search_images_page():
     """Image search UI (text-to-image and image-to-image)."""
+    ui_default_limit = 3
     query = ''
-    limit = config.IMAGE_SEARCH_LIMIT
+    limit = ui_default_limit
     results = []
     error = None
     mode = 'text'
 
     if request.method == 'GET':
         query = request.args.get('q', '').strip()
-        limit = request.args.get('limit', config.IMAGE_SEARCH_LIMIT, type=int)
+        limit = request.args.get('limit', ui_default_limit, type=int)
         if query:
             results = image_search_engine.search_by_text(query, limit=limit)
             if not results:
@@ -346,7 +347,10 @@ def api_search_images_by_image():
 def media_file(relative_path):
     """Serve files under data/ for image previews."""
     base = config.DATA_DIR.resolve()
-    requested = (base / relative_path).resolve()
+    normalized = relative_path.lstrip("/")
+    if normalized.startswith("data/"):
+        normalized = normalized[len("data/") :]
+    requested = (base / normalized).resolve()
     if not str(requested).startswith(str(base)):
         abort(403)
     if not requested.exists() or not requested.is_file():
